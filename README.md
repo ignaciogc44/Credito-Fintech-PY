@@ -1,5 +1,9 @@
 # Crédito fintech en Argentina
 
+## Ver online
+
+[Crédito fintech en Argentina](https://credito-fintech.onrender.com/) · Alojado en el plan gratuito de Render.
+
 Aplicación interactiva para analizar la evolución del crédito fintech en Argentina, su alcance, la calidad de cartera y sus fuentes de financiamiento. Desarrollada en Python, Dash y Plotly a partir de la investigación de José Ignacio González Cabañas sobre crédito fintech e inclusión financiera entre 2019 y 2024.
 
 La serie mensual abarca **enero de 2019 a julio de 2026**, utilizando la edición del BCRA publicada en noviembre de 2026. El perfil de clientes utiliza el informe ITBA / Cámara Argentina Fintech de mayo de 2026, con datos a febrero.
