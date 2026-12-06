@@ -1,0 +1,10 @@
+.deps/
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+referencias/
+qa/capturas/
+node_modules/

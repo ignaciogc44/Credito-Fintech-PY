@@ -1,0 +1,11 @@
+{
+  "name": "credito-fintech",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:visual": "node qa/revisar.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
