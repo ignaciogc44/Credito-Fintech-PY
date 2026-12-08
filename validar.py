@@ -49,3 +49,16 @@ for vista in ['inclusion','participacion','geografia']:
     hijos=app.actualizar(vista,'2019-01','2026-07','anual',[])[0]
     json.dumps(hijos,cls=__import__('plotly.utils',fromlist=['PlotlyJSONEncoder']).PlotlyJSONEncoder)
 print('Participación, perfiles ITBA y 24 jurisdicciones: OK')
+
+# Control independiente contra las etiquetas del PDF y cobertura de los filtros.
+serie=app.exclusividad_mensual('2019-01','2026-07')
+assert len(serie)==24 and serie.fecha.nunique()==24
+assert tuple(serie.iloc[0][['fecha','exclusivos_millones','compartidos_millones']])==('2024-03',1.3,2.4)
+assert tuple(serie.iloc[-1][['fecha','exclusivos_millones','compartidos_millones']])==('2026-02',2.3,5.8)
+assert serie.set_index('fecha').loc['2025-07','exclusivos_millones']==2.1
+assert app.exclusividad_mensual('2019-01','2024-02').empty
+assert app.exclusividad_mensual('2026-03','2026-07').empty
+for inicio,fin,cantidad in [('2025-01','2025-12',12),('2026-02','2026-02',1),('2019-01','2019-12',0),('2026-03','2026-07',0)]:
+    exportacion=app.exportar('inclusion',inicio,fin,[])
+    assert len(exportacion[exportacion.universo=='Fintech Cámara/ITBA · serie mensual'])==cantidad
+print('Serie mensual ITBA: fuente, extremos y filtros sin extrapolación OK')

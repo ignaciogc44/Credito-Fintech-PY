@@ -204,8 +204,14 @@ def geografia():
         tabla_datos(q)]
 
 
+def exclusividad_mensual(inicio,fin):
+    q=pd.DataFrame(PERFILES['exclusividad_mensual'])
+    return seleccionado(inicio,fin,q)
+
+
 def inclusion(t):
     z=t.iloc[-1]
+    exclusivos=exclusividad_mensual(t.fecha.min(),t.fecha.max())
     edades=go.Figure()
     for nombre,valores,color in [('Fintech',[22.6,28.1,39.0,10.4],ACCENT),
                                  ('Entidades financieras',[11.2,20.4,39.8,28.5],BLUE)]:
@@ -227,10 +233,11 @@ def inclusion(t):
             grafico('Perfil por edad en fintech','Cámara/ITBA · febrero de 2026 · clientes por edad',edades),
             grafico('Clientes fintech por género','Cámara/ITBA · febrero de 2026 · composición publicada',
                 composicion(['Clientes fintech'],[(g['genero'],[g['porcentaje']],c) for g,c in zip(PERFILES['genero'],[ACCENT,BLUE])])),
-            grafico('Clientes exclusivos y compartidos','Cámara/ITBA · febrero de 2026 · millones de personas',
-                composicion(['Clientes fintech'],[(g['tipo'],[g['clientes_millones']],c) for g,c in zip(PERFILES['exclusividad'],[ACCENT,BLUE])],' M'))],className='grid'),
-        html.P('La serie mensual BCRA corresponde al total PNFC. Género, edad y exclusividad fintech corresponden a Cámara/ITBA en febrero de 2026 y no responden al filtro mensual. Exclusivos: sin deuda en entidades financieras; compartidos: también tienen deuda en ellas. Las cantidades están redondeadas.',className='footnote'),
-        tabla_datos(t[['fecha','deudores_pnfc','exclusivos_pnfc','compartidos_pnfc','exclusivos_pct']])]
+            grafico('Evolución de clientes exclusivos y compartidos','Cámara/ITBA · mar 2024–feb 2026 · millones de personas · período filtrado',
+                linea(exclusivos,[('exclusivos_millones','Exclusivos',ACCENT,1),('compartidos_millones','Compartidos',BLUE,1)],' M'))],className='grid'),
+        html.P('La serie mensual BCRA corresponde al total PNFC. Género y edad corresponden a Cámara/ITBA en febrero de 2026 y mantienen su fecha. La evolución de exclusivos y compartidos responde al filtro mensual, dentro de marzo de 2024–febrero de 2026. Exclusivos: sin deuda en entidades financieras; compartidos: también tienen deuda en ellas. Las cantidades están redondeadas.',className='footnote'),
+        tabla_datos(t[['fecha','deudores_pnfc','exclusivos_pnfc','compartidos_pnfc','exclusivos_pct']]),
+        tabla_datos(exclusivos,'Datos mensuales de clientes fintech · Cámara/ITBA')]
 
 
 def proveedores(t, elegidos):
@@ -351,8 +358,9 @@ def exportar(vista,inicio,fin,elegidos):
         return pd.concat([q,perfil],ignore_index=True)
     if vista=='inclusion':
         q=t[['fecha','deudores_pnfc','exclusivos_pnfc','compartidos_pnfc','exclusivos_pct']].assign(universo='Total PNFC BCRA')
-        perfiles=pd.DataFrame(PERFILES['genero']+PERFILES['exclusividad']+PERFILES['edades']).assign(fecha='2026-02',universo='Fintech Cámara/ITBA')
-        return pd.concat([q,perfiles],ignore_index=True)
+        perfiles=pd.DataFrame(PERFILES['genero']+PERFILES['edades']).assign(fecha='2026-02',universo='Fintech Cámara/ITBA')
+        mensual=exclusividad_mensual(inicio,fin).assign(universo='Fintech Cámara/ITBA · serie mensual')
+        return pd.concat([q,perfiles,mensual],ignore_index=True)
     if vista=='fondeo':
         mensual=t[['fecha','fondeo_bancario_fintech_miles_millones']].rename(columns={'fecha':'periodo','fondeo_bancario_fintech_miles_millones':'miles_millones_pesos'})
         mensual=mensual.assign(instrumento='Deuda bancaria (stock)',base_precios='2026-07')
