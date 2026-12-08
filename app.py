@@ -284,14 +284,14 @@ app.layout=html.Main([
         html.H1('Crédito fintech en Argentina'),html.P('José Ignacio González Cabañas',className='subtitle')])],className='brand'),
         html.Div('Datos a julio de 2026',className='edition')],className='appbar'),
     dcc.Tabs(id='vista',value='panorama',children=[dcc.Tab(label=n,value=v) for n,v in [
-        ('Evolución del mercado','panorama'),('Participación','participacion'),('Inclusión y clientes','inclusion'),('Geografía','geografia'),('Comparar proveedores','proveedores'),('Fondeo','fondeo')]],className='tabs'),
+        ('Evolución del mercado','panorama'),('Participación','participacion'),('Inclusión y clientes','inclusion'),('Geografía','geografia'),('Comparación entre PNFC','proveedores'),('Fondeo','fondeo')]],className='tabs'),
     html.Div([
         html.Div([html.Label('Desde',htmlFor='desde'),dcc.Dropdown(id='desde',options=opciones,value=fechas[0],clearable=False)],id='desde-control',className='control'),
         html.Div([html.Label('Hasta',htmlFor='hasta',id='hasta-label'),dcc.Dropdown(id='hasta',options=opciones,value=fechas[-1],clearable=False)],id='hasta-control',className='control'),
         html.Div([html.Label('Variación de indicadores',htmlFor='comparacion'),dcc.Dropdown(id='comparacion',options=[
             {'label':'Interanual','value':'anual'},{'label':'Mensual','value':'mensual'}],value='anual',clearable=False)],id='comparacion-control',className='control comparison'),
         html.Button('Restablecer',id='reset',n_clicks=0),html.Button('Descargar CSV',id='descargar',n_clicks=0),dcc.Download(id='archivo')],className='filters'),
-    html.Div([html.Label('Proveedores a comparar',htmlFor='grupos'),dcc.Dropdown(id='grupos',options=list(GRUPOS.grupo.unique()),
+    html.Div([html.Label('Proveedores no financieros de crédito a comparar',htmlFor='grupos'),dcc.Dropdown(id='grupos',options=list(GRUPOS.grupo.unique()),
         value=['Fintech','Cooperativas y mutuales','Otras emisoras de tarjetas de crédito'],multi=True)],id='grupos-control',className='group-filter',style={'display':'none'}),
     html.Div(id='alcance',className='scope'),
     dcc.Loading(html.Div(id='contenido'),type='dot',color=ACCENT),
