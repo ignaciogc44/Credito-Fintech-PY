@@ -23,10 +23,10 @@ fs.mkdirSync(capturas,{recursive:true});
   await listo('Alcance del crédito',4);
   if(!(await page.locator('#desde').innerText()).includes('ene 2019'))throw Error('La apertura no muestra toda la historia');
   await page.screenshot({path:capturas+'/panorama.png',fullPage:true});
-  for(const name of ['Inclusión y clientes','Comparar proveedores','Fondeo']){
+  for(const name of ['Participación','Inclusión y clientes','Geografía','Comparar proveedores','Fondeo']){
    await page.getByText(name,{exact:true}).click();
-   await listo(({'Inclusión y clientes':'Crédito fuera de la banca','Comparar proveedores':'Alcance por proveedor','Fondeo':'Financiamiento bancario a fintech'}[name]),name==='Comparar proveedores'?4:2);
-   await page.screenshot({path:capturas+'/'+({'Inclusión y clientes':'inclusion','Comparar proveedores':'proveedores','Fondeo':'fondeo'}[name])+'.png',fullPage:true});
+   await listo(({'Participación':'Participación en el saldo PNFC','Geografía':'Acceso al crédito fintech por provincia','Inclusión y clientes':'Crédito fuera de la banca','Comparar proveedores':'Alcance por proveedor','Fondeo':'Financiamiento bancario a fintech'}[name]),name==='Geografía'?1:['Comparar proveedores','Inclusión y clientes'].includes(name)?4:2);
+   await page.screenshot({path:capturas+'/'+({'Participación':'participacion','Geografía':'geografia','Inclusión y clientes':'inclusion','Comparar proveedores':'proveedores','Fondeo':'fondeo'}[name])+'.png',fullPage:true});
   }
   await page.getByText('Evolución del mercado',{exact:true}).click();
   await listo('Alcance del crédito',4);
@@ -39,6 +39,6 @@ fs.mkdirSync(capturas,{recursive:true});
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);
   if(overflow)throw Error('Desborde horizontal móvil');
   if(errors.length)throw Error(errors.join('\n'));
-  console.log('Cuatro vistas renderizadas, descarga CSV y móvil sin desborde ni errores JavaScript.');
+  console.log('Seis vistas renderizadas, descarga CSV y móvil sin desborde ni errores JavaScript.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
