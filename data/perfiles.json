@@ -1,0 +1,181 @@
+{
+  "fuente_itba": "https://camarafintech.org/wp-content/uploads/2026/05/Informe-Credito-Fintech-mayo-2026.pdf",
+  "mercado": {
+    "fecha": "2026-02",
+    "creditos_pct": 25,
+    "saldo_pct": 3.3,
+    "creditos_millones": 9.8
+  },
+  "genero": [
+    {
+      "genero": "Mujeres",
+      "porcentaje": 53.2
+    },
+    {
+      "genero": "Varones",
+      "porcentaje": 46.8
+    }
+  ],
+  "exclusividad": [
+    {
+      "tipo": "Exclusivos",
+      "clientes_millones": 2.3
+    },
+    {
+      "tipo": "Compartidos",
+      "clientes_millones": 5.8
+    }
+  ],
+  "edades": [
+    {
+      "edad": "18–29",
+      "porcentaje_fintech": 22.6,
+      "porcentaje_eeff": 11.2
+    },
+    {
+      "edad": "30–39",
+      "porcentaje_fintech": 28.1,
+      "porcentaje_eeff": 20.4
+    },
+    {
+      "edad": "40–59",
+      "porcentaje_fintech": 39,
+      "porcentaje_eeff": 39.8
+    },
+    {
+      "edad": "60+",
+      "porcentaje_fintech": 10.4,
+      "porcentaje_eeff": 28.5
+    }
+  ],
+  "geografia": {
+    "fecha": "2023-06",
+    "fuente": "https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/Informe-proveedores-no-financieros-credito-diciembre-2023.pdf",
+    "cuadro": 5,
+    "denominador": "Población de 15 años o más",
+    "total_pais_pct": 14,
+    "provincias": [
+      {
+        "provincia": "Neuquén",
+        "penetracion_pct": 20,
+        "deudores_miles": 102
+      },
+      {
+        "provincia": "San Luis",
+        "penetracion_pct": 22,
+        "deudores_miles": 90
+      },
+      {
+        "provincia": "La Rioja",
+        "penetracion_pct": 15,
+        "deudores_miles": 47
+      },
+      {
+        "provincia": "Catamarca",
+        "penetracion_pct": 12,
+        "deudores_miles": 39
+      },
+      {
+        "provincia": "Santa Cruz",
+        "penetracion_pct": 20,
+        "deudores_miles": 57
+      },
+      {
+        "provincia": "San Juan",
+        "penetracion_pct": 17,
+        "deudores_miles": 102
+      },
+      {
+        "provincia": "Río Negro",
+        "penetracion_pct": 17,
+        "deudores_miles": 100
+      },
+      {
+        "provincia": "Corrientes",
+        "penetracion_pct": 18,
+        "deudores_miles": 151
+      },
+      {
+        "provincia": "Tucumán",
+        "penetracion_pct": 9,
+        "deudores_miles": 116
+      },
+      {
+        "provincia": "Chubut",
+        "penetracion_pct": 16,
+        "deudores_miles": 81
+      },
+      {
+        "provincia": "Formosa",
+        "penetracion_pct": 19,
+        "deudores_miles": 85
+      },
+      {
+        "provincia": "Tierra del Fuego",
+        "penetracion_pct": 11,
+        "deudores_miles": 16
+      },
+      {
+        "provincia": "Misiones",
+        "penetracion_pct": 19,
+        "deudores_miles": 183
+      },
+      {
+        "provincia": "Chaco",
+        "penetracion_pct": 12,
+        "deudores_miles": 112
+      },
+      {
+        "provincia": "Córdoba",
+        "penetracion_pct": 10,
+        "deudores_miles": 302
+      },
+      {
+        "provincia": "Santiago del Estero",
+        "penetracion_pct": 9,
+        "deudores_miles": 68
+      },
+      {
+        "provincia": "Mendoza",
+        "penetracion_pct": 17,
+        "deudores_miles": 258
+      },
+      {
+        "provincia": "Salta",
+        "penetracion_pct": 11,
+        "deudores_miles": 116
+      },
+      {
+        "provincia": "Jujuy",
+        "penetracion_pct": 10,
+        "deudores_miles": 58
+      },
+      {
+        "provincia": "Entre Ríos",
+        "penetracion_pct": 11,
+        "deudores_miles": 117
+      },
+      {
+        "provincia": "Ciudad de Buenos Aires",
+        "penetracion_pct": 14,
+        "deudores_miles": 350
+      },
+      {
+        "provincia": "Buenos Aires",
+        "penetracion_pct": 16,
+        "deudores_miles": 2161
+      },
+      {
+        "provincia": "La Pampa",
+        "penetracion_pct": 9,
+        "deudores_miles": 27
+      },
+      {
+        "provincia": "Santa Fe",
+        "penetracion_pct": 8,
+        "deudores_miles": 239
+      }
+    ]
+  },
+  "metodo": "Transcripción de porcentajes y cantidades publicados. ITBA: gráficos de créditos vigentes, participación en saldo, exclusividad, edad y género. BCRA: cuadro 5, personas humanas. Sin interpolación ni empalme entre universos."
+}

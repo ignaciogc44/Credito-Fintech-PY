@@ -4,17 +4,17 @@ import re
 from pathlib import Path
 import app
 
-for vista in ['panorama','inclusion','proveedores','fondeo']:
+for vista in ['panorama','inclusion','proveedores','fondeo','participacion','geografia']:
     for inicio,fin in [('2024-07','2026-07'),('2019-01','2024-12'),('2019-01','2019-02'),
                        ('2026-07','2026-07'),('2026-07','2024-07')]:
         resultado=app.actualizar(vista,inicio,fin,'anual',['Fintech','Cooperativas y mutuales'])
         exportacion=app.exportar(vista,inicio,fin,['Fintech','Cooperativas y mutuales'])
-        if inicio>fin and vista!='proveedores':assert exportacion.empty
+        if inicio>fin and vista not in ['proveedores','geografia']:assert exportacion.empty
         if vista=='proveedores':assert len(exportacion)==2 and set(exportacion.fecha)=={fin}
         if vista=='fondeo' and not exportacion.empty:assert not any(exportacion.periodo=='III-26')
     print(vista, 'OK: reciente, tesis, sin TNA, un mes e intervalo invertido')
 assert app.exportar('proveedores','2024-07','2026-07',[]).empty
-assert app.exportar('inclusion','2026-01','2026-07',[]).shape[0]==7
+assert app.exportar('inclusion','2026-01','2026-07',[]).query("universo == 'Total PNFC BCRA'").shape[0]==7
 assert app.reset(1)[:3]==('2019-01','2026-07','anual')
 assert app.cambio(app.FINTECH.iloc[-1],app.FINTECH.iloc[0],'deudores').startswith('Sin comparación')
 assert len(app.FINTECH)==91 and not app.FINTECH.fecha.duplicated().any()
@@ -37,3 +37,15 @@ if referencia.exists():
         assert not diferencias,(metric,diferencias)
         print(metric, 'coincide con el HTML en toda la historia disponible')
 print('Datos, controles, exportaciones y rutas Dash: OK')
+
+geo=app.exportar('geografia','2026-07','2019-01',[])
+assert len(geo)==24 and geo.provincia.nunique()==24 and set(geo.fecha)=={'2023-06'}
+assert app.actualizar('geografia','2026-07','2019-01','anual',[])[6]=={'display':'none'}
+q=app.participacion_datos(app.FINTECH)
+assert q.participacion_saldo_pnfc_pct.between(0,100).all()
+assert abs(sum(x['porcentaje'] for x in app.PERFILES['genero'])-100)<1e-9
+assert abs(sum(x['clientes_millones'] for x in app.PERFILES['exclusividad'])-8.1)<1e-9
+for vista in ['inclusion','participacion','geografia']:
+    hijos=app.actualizar(vista,'2019-01','2026-07','anual',[])[0]
+    json.dumps(hijos,cls=__import__('plotly.utils',fromlist=['PlotlyJSONEncoder']).PlotlyJSONEncoder)
+print('Participación, perfiles ITBA y 24 jurisdicciones: OK')

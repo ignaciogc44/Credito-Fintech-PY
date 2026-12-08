@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = json.loads((ROOT/'data/series.json').read_text(encoding='utf-8'))
 GRUPOS = pd.DataFrame(DATA['grupos'])
 CONTEXTO = pd.DataFrame(DATA['contexto'])
+PERFILES = json.loads((ROOT/'data/perfiles.json').read_text(encoding='utf-8'))
 FINTECH = GRUPOS[GRUPOS.grupo=='Fintech'].merge(CONTEXTO, on='fecha')
 MESES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split()
 ACCENT, INK, MUTED, BLUE = '#f34b18', '#171c23', '#65707b', '#426982'
@@ -89,10 +90,10 @@ def linea(t, columnas, unidad='', quiebre=False):
     return fig
 
 
-def grafico(titulo, nota, fig, ancho=False):
+def grafico(titulo, nota, fig, ancho=False, altura=265):
     return html.Section([html.Div([html.Span(icono(tema(titulo)),className='chart-icon'),
                          html.Div([html.H2(titulo),html.P(nota,className='chart-note')])],className='chart-heading'),
-                         dcc.Graph(figure=fig,config=CONFIG,responsive=True,style={'height':'265px','width':'100%'})],className='panel wide' if ancho else 'panel')
+                         dcc.Graph(figure=fig,config=CONFIG,responsive=True,style={'height':f'{altura}px','width':'100%'})],className='panel wide' if ancho else 'panel')
 
 
 def tarjeta(titulo, valor, contexto, cambio=None):
@@ -141,6 +142,68 @@ def panorama(t, modo):
         tabla_datos(t[['fecha','deudores','saldo_real_billones','saldo_medio_real_miles','irregularidad_pct','tna_pct']])]
 
 
+def composicion(categorias, series, unidad='%'):
+    fig=go.Figure()
+    for nombre,valores,color in series:
+        fig.add_trace(go.Bar(y=categorias,x=valores,name=nombre,orientation='h',marker_color=color,
+            text=[numero(v)+unidad for v in valores],textposition='inside',insidetextanchor='middle',
+            hovertemplate='%{y}: %{x:,.1f}'+unidad+'<extra>'+nombre+'</extra>'))
+    estilo(fig,'',True)
+    fig.update_layout(barmode='stack',bargap=.55)
+    fig.update_xaxes(ticksuffix=unidad,range=[0,100] if unidad=='%' else None)
+    fig.update_yaxes(showgrid=False,autorange='reversed')
+    return fig
+
+
+def participacion_datos(t):
+    # Las carteras por grupo son sumables; los deudores entre grupos se superponen.
+    total=GRUPOS.groupby('fecha').saldo_nominal_millones.sum()
+    q=t[['fecha','saldo_nominal_millones']].copy()
+    q['saldo_total_pnfc_millones']=q.fecha.map(total)
+    q['participacion_saldo_pnfc_pct']=100*q.saldo_nominal_millones/q.saldo_total_pnfc_millones
+    return q
+
+
+def participacion(t):
+    q=participacion_datos(t);z=q.iloc[-1]
+    perfil=PERFILES['mercado']
+    fig=composicion(['Créditos vigentes','Saldo de crédito'],[
+        ('Fintech',[perfil['creditos_pct'],perfil['saldo_pct']],ACCENT),
+        ('Resto del sistema',[100-perfil['creditos_pct'],100-perfil['saldo_pct']],BLUE)])
+    return [html.Div([
+        tarjeta('Saldo fintech / PNFC',numero(z.participacion_saldo_pnfc_pct)+'%',mes(z.fecha)+' · BCRA'),
+        tarjeta('Créditos / sistema',numero(perfil['creditos_pct'],0)+'%','Cámara/ITBA · febrero de 2026'),
+        tarjeta('Saldo / sistema',numero(perfil['saldo_pct'])+'%','Cámara/ITBA · febrero de 2026'),
+        tarjeta('Créditos fintech',numero(perfil['creditos_millones'])+' M','Vigentes · Cámara/ITBA · feb 2026')],className='metrics'),
+        html.Div([
+            grafico('Participación en el saldo PNFC','BCRA · saldo fintech / saldo de todos los proveedores no financieros',
+                linea(q,[('participacion_saldo_pnfc_pct','Fintech / PNFC',ACCENT,1)],'%',True)),
+            grafico('Participación en el sistema financiero','Cámara/ITBA · febrero de 2026 · porcentajes publicados',fig)],className='grid'),
+        html.P('PNFC y sistema financiero son universos distintos. La participación de créditos mide operaciones vigentes, no personas. No se suman deudores entre proveedores. El perfil Cámara/ITBA conserva su fecha y no responde al filtro mensual.',className='footnote'),
+        tabla_datos(q),tabla_datos(pd.DataFrame([perfil]),'Datos de participación Cámara/ITBA')]
+
+
+def geografia():
+    q=pd.DataFrame(PERFILES['geografia']['provincias']).sort_values('penetracion_pct')
+    fig=go.Figure(go.Bar(x=q.penetracion_pct,y=q.provincia,orientation='h',
+        marker_color=[ACCENT if v>=14 else BLUE for v in q.penetracion_pct],
+        text=[numero(v,0)+'%' for v in q.penetracion_pct],textposition='outside',cliponaxis=False,
+        customdata=q[['deudores_miles']],hovertemplate='%{y}: %{x:.0f}% de población de 15+<br>%{customdata[0]:,.0f} mil deudores<extra></extra>'))
+    estilo(fig,'',True)
+    fig.update_layout(height=720,margin=dict(l=12,r=45,t=24,b=35),showlegend=False)
+    fig.update_xaxes(range=[0,26],ticksuffix='%',gridcolor='#e8e8e5',showgrid=True)
+    fig.update_yaxes(showgrid=False)
+    fig.add_vline(x=14,line_dash='dot',line_color=MUTED,annotation_text='Total país: 14%',annotation_position='top right')
+    return [html.Div([
+        tarjeta('Acceso al crédito fintech','14%','Población de 15 años o más'),
+        tarjeta('Mayor penetración','San Luis','22% · porcentaje publicado'),
+        tarjeta('Jurisdicciones','24','23 provincias y Ciudad de Buenos Aires'),
+        tarjeta('Fecha del corte','jun 2023','BCRA · informe diciembre de 2023')],className='metrics'),
+        grafico('Acceso al crédito fintech por provincia','Junio de 2023 · deudores personas humanas / población de 15 años o más · %',fig,True,720),
+        html.P('Corte histórico independiente de los filtros mensuales. Fuente: BCRA, informe PNFC de diciembre de 2023, cuadro 5. Porcentajes y cantidades en miles publicados, redondeados a enteros. La localización excluye deudores sin residencia identificada. Naranja: igual o superior al total nacional; azul: inferior.',className='footnote'),
+        tabla_datos(q)]
+
+
 def inclusion(t):
     z=t.iloc[-1]
     edades=go.Figure()
@@ -161,8 +224,12 @@ def inclusion(t):
         tarjeta('Mujeres en fintech','53,2%','Cámara/ITBA · febrero de 2026')],className='metrics'),
         html.Div([
             grafico('Crédito fuera de la banca','Todos los PNFC · deudores sin asistencia de entidades financieras',linea(t,[('exclusivos_pct','Exclusivos / total PNFC',BLUE,1)],'%',True)),
-            grafico('Perfil por edad en fintech','Cámara/ITBA · febrero de 2026 · clientes por edad',edades)],className='grid'),
-        html.P('La serie BCRA corresponde al total PNFC. El perfil Cámara/ITBA es de febrero de 2026 y mantiene su fecha propia.',className='footnote'),
+            grafico('Perfil por edad en fintech','Cámara/ITBA · febrero de 2026 · clientes por edad',edades),
+            grafico('Clientes fintech por género','Cámara/ITBA · febrero de 2026 · composición publicada',
+                composicion(['Clientes fintech'],[(g['genero'],[g['porcentaje']],c) for g,c in zip(PERFILES['genero'],[ACCENT,BLUE])])),
+            grafico('Clientes exclusivos y compartidos','Cámara/ITBA · febrero de 2026 · millones de personas',
+                composicion(['Clientes fintech'],[(g['tipo'],[g['clientes_millones']],c) for g,c in zip(PERFILES['exclusividad'],[ACCENT,BLUE])],' M'))],className='grid'),
+        html.P('La serie mensual BCRA corresponde al total PNFC. Género, edad y exclusividad fintech corresponden a Cámara/ITBA en febrero de 2026 y no responden al filtro mensual. Exclusivos: sin deuda en entidades financieras; compartidos: también tienen deuda en ellas. Las cantidades están redondeadas.',className='footnote'),
         tabla_datos(t[['fecha','deudores_pnfc','exclusivos_pnfc','compartidos_pnfc','exclusivos_pct']])]
 
 
@@ -217,10 +284,10 @@ app.layout=html.Main([
         html.H1('Crédito fintech en Argentina'),html.P('José Ignacio González Cabañas',className='subtitle')])],className='brand'),
         html.Div('Datos a julio de 2026',className='edition')],className='appbar'),
     dcc.Tabs(id='vista',value='panorama',children=[dcc.Tab(label=n,value=v) for n,v in [
-        ('Evolución del mercado','panorama'),('Inclusión y clientes','inclusion'),('Comparar proveedores','proveedores'),('Fondeo','fondeo')]],className='tabs'),
+        ('Evolución del mercado','panorama'),('Participación','participacion'),('Inclusión y clientes','inclusion'),('Geografía','geografia'),('Comparar proveedores','proveedores'),('Fondeo','fondeo')]],className='tabs'),
     html.Div([
         html.Div([html.Label('Desde',htmlFor='desde'),dcc.Dropdown(id='desde',options=opciones,value=fechas[0],clearable=False)],id='desde-control',className='control'),
-        html.Div([html.Label('Hasta',htmlFor='hasta',id='hasta-label'),dcc.Dropdown(id='hasta',options=opciones,value=fechas[-1],clearable=False)],className='control'),
+        html.Div([html.Label('Hasta',htmlFor='hasta',id='hasta-label'),dcc.Dropdown(id='hasta',options=opciones,value=fechas[-1],clearable=False)],id='hasta-control',className='control'),
         html.Div([html.Label('Variación de indicadores',htmlFor='comparacion'),dcc.Dropdown(id='comparacion',options=[
             {'label':'Interanual','value':'anual'},{'label':'Mensual','value':'mensual'}],value='anual',clearable=False)],id='comparacion-control',className='control comparison'),
         html.Button('Restablecer',id='reset',n_clicks=0),html.Button('Descargar CSV',id='descargar',n_clicks=0),dcc.Download(id='archivo')],className='filters'),
@@ -233,11 +300,12 @@ app.layout=html.Main([
         html.P('En julio de 2024 el umbral de deuda reportada pasó de $1.000 a $25.000. Las líneas se interrumpen en ese punto y se omiten variaciones que atraviesen el cambio. La historia también refleja cambios de reportantes y clasificación.'),
         html.Ul([html.Li(html.A('BCRA · informe y anexos de noviembre de 2026',href='https://www.bcra.gob.ar/publicaciones/informe-de-proveedores-no-financieros-de-credito-primer-semestre-2026/',target='_blank')),
             html.Li(html.A('Cámara Argentina Fintech / ITBA · informe mayo de 2026',href='https://camarafintech.org/wp-content/uploads/2026/05/Informe-Credito-Fintech-mayo-2026.pdf',target='_blank')),
+            html.Li(html.A('BCRA · geografía, cuadro 5, diciembre de 2023',href=PERFILES['geografia']['fuente'],target='_blank')),
             html.Li(html.A('ITBA · catálogo de informes',href='https://www.itba.edu.ar/informe-fintech/',target='_blank')),
             html.Li(html.A('Cámara Fintech · presentación al Congreso, septiembre de 2026',href='https://camarafintech.org/credito-fintech-presentacion-congreso/',target='_blank'))]),
         html.P('Catálogo ITBA consultado el 6 de diciembre de 2026: la última edición enlazada es mayo de 2026 (Q1 2026). La Cámara publicó material posterior en agosto y septiembre, con otras coberturas; se conserva como contexto y no se empalma con las series.'),
         html.P('Saldo real: saldo medio publicado por grupo × deudores del mismo grupo y mes. Irregularidad: situaciones 3 a 5, medida sobre saldos. TNA: promedio informado; el texto metodológico la pondera por préstamos otorgados en el mes y la nota del gráfico la describe ponderada por saldos. Se conserva esa diferencia de formulación; no se interpreta como CFT ni costo de fondeo.'),
-        html.P('CSV: exporta la vista activa y sus filtros. En inclusión se descargan las series PNFC; el perfil Cámara/ITBA mantiene su fecha propia. En fondeo se incluyen ambos instrumentos con período, tipo y base de precios separados.'),
+        html.P('CSV: exporta la vista activa y sus filtros. En inclusión y participación se descargan tanto las series mensuales como los perfiles Cámara/ITBA, con fechas y universos separados. Geografía exporta el corte provincial de junio de 2023. En fondeo se incluyen ambos instrumentos con período, tipo y base de precios separados.'),
         html.P('El perfil Cámara/ITBA corresponde a 38 empresas, incluidas algunas con licencia bancaria. Su cobertura difiere del grupo fintech BCRA y de las ediciones usadas en la tesis. No se empalman esos perfiles. Los porcentajes por edad pueden sumar 100,1% por redondeo.'),
         html.P('Los saldos de financiamiento bancario son stocks; las emisiones de fideicomisos son flujos. Se muestran con sus bases de precios respectivas y sin sumarlos. El trimestre parcial julio–agosto de 2026 se excluye de las emisiones.'),
         html.P('No se presentan estimaciones causales ni un indicador de personas incorporadas por primera vez al crédito. Fecha de consulta de fuentes: 6 de diciembre de 2026.')])]),
@@ -250,29 +318,41 @@ def reset(_):
 
 
 @callback(Output('contenido','children'),Output('alcance','children'),
-    Output('grupos-control','style'),Output('comparacion-control','style'),Output('desde-control','style'),Output('hasta-label','children'),
+    Output('grupos-control','style'),Output('comparacion-control','style'),Output('desde-control','style'),Output('hasta-label','children'),Output('hasta-control','style'),
     Input('vista','value'),Input('desde','value'),Input('hasta','value'),Input('comparacion','value'),Input('grupos','value'))
 def actualizar(vista,inicio,fin,modo,elegidos):
     t=seleccionado(inicio,fin)
     grupos_style={'display':'block' if vista=='proveedores' else 'none'}
     comparacion_style={'display':'block' if vista=='panorama' else 'none'}
-    desde_style={'display':'none' if vista=='proveedores' else 'block'}
+    desde_style={'display':'none' if vista in ['proveedores','geografia'] else 'block'}
+    hasta_style={'display':'none' if vista=='geografia' else 'block'}
+    if vista=='geografia':
+        return geografia(),'Corte provincial · junio de 2023',grupos_style,comparacion_style,desde_style,'Hasta',hasta_style
     hasta_label='Mes' if vista=='proveedores' else 'Hasta'
     if vista=='proveedores':
         t=seleccionado(fin,fin)
-    if t.empty:return html.Div('Elegí un período válido.',className='empty'),'Sin datos',grupos_style,comparacion_style,desde_style,hasta_label
+    if t.empty:return html.Div('Elegí un período válido.',className='empty'),'Sin datos',grupos_style,comparacion_style,desde_style,hasta_label,hasta_style
     vistas={'panorama':lambda:panorama(t,modo),'inclusion':lambda:inclusion(t),
-            'proveedores':lambda:proveedores(t,elegidos),'fondeo':lambda:fondeo(t)}
+            'proveedores':lambda:proveedores(t,elegidos),'fondeo':lambda:fondeo(t),'participacion':lambda:participacion(t)}
     scope=mes(fin) if vista=='proveedores' else f'{mes(inicio)} — {mes(fin)}'
-    return vistas[vista](),scope,grupos_style,comparacion_style,desde_style,hasta_label
+    return vistas[vista](),scope,grupos_style,comparacion_style,desde_style,hasta_label,hasta_style
 
 
 def exportar(vista,inicio,fin,elegidos):
+    if vista=='geografia':
+        return pd.DataFrame(PERFILES['geografia']['provincias']).assign(fecha='2023-06',universo='Fintech BCRA · personas humanas de 15+')
     if vista=='proveedores':
         return GRUPOS[(GRUPOS.fecha==fin)&GRUPOS.grupo.isin(elegidos or [])].copy()
     t=seleccionado(inicio,fin)
     if t.empty:return pd.DataFrame()
-    if vista=='inclusion':return t[['fecha','deudores_pnfc','exclusivos_pnfc','compartidos_pnfc','exclusivos_pct']]
+    if vista=='participacion':
+        q=participacion_datos(t).assign(universo='Fintech / PNFC BCRA')
+        perfil=pd.DataFrame([PERFILES['mercado']]).assign(universo='Fintech / sistema financiero · Cámara/ITBA')
+        return pd.concat([q,perfil],ignore_index=True)
+    if vista=='inclusion':
+        q=t[['fecha','deudores_pnfc','exclusivos_pnfc','compartidos_pnfc','exclusivos_pct']].assign(universo='Total PNFC BCRA')
+        perfiles=pd.DataFrame(PERFILES['genero']+PERFILES['exclusividad']+PERFILES['edades']).assign(fecha='2026-02',universo='Fintech Cámara/ITBA')
+        return pd.concat([q,perfiles],ignore_index=True)
     if vista=='fondeo':
         mensual=t[['fecha','fondeo_bancario_fintech_miles_millones']].rename(columns={'fecha':'periodo','fondeo_bancario_fintech_miles_millones':'miles_millones_pesos'})
         mensual=mensual.assign(instrumento='Deuda bancaria (stock)',base_precios='2026-07')
@@ -290,7 +370,7 @@ def exportar(vista,inicio,fin,elegidos):
 @callback(Output('archivo','data'),Input('descargar','n_clicks'),State('vista','value'),State('desde','value'),State('hasta','value'),State('grupos','value'),prevent_initial_call=True)
 def descargar(_,vista,inicio,fin,elegidos):
     t=exportar(vista,inicio,fin,elegidos)
-    return dcc.send_string('\ufeff'+t.to_csv(index=False),f'credito_fintech_{vista}_{inicio}_{fin}.csv')
+    return dcc.send_string('\ufeff'+t.to_csv(index=False),f'credito_fintech_geografia_2023-06.csv' if vista=='geografia' else f'credito_fintech_{vista}_{inicio}_{fin}.csv')
 
 
 if __name__=='__main__':

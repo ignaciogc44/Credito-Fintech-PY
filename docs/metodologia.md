@@ -52,3 +52,8 @@ Se muestran sólo trimestres completos dentro del intervalo seleccionado. El úl
 `validar.py` comprueba continuidad mensual, cifras de cierre, reconciliación de deudores PNFC, filtros, exportaciones y rutas Dash. `preparar_datos.py` contrasta la reconstrucción del saldo fintech con los puntos publicados y verifica la suma de deudores exclusivos y compartidos.
 
 El trabajo es descriptivo. No identifica efectos causales de la tecnología o de las condiciones macroeconómicas sobre acceso al crédito o irregularidad.
+
+
+Participación: saldo fintech dividido por la suma de saldos nominales de los siete grupos PNFC del mismo mes. No se suman deudores. La comparación con el sistema financiero procede del informe Cámara/ITBA de mayo de 2026, corte febrero de 2026 (25% de créditos vigentes; 3,3% del saldo). Género y exclusividad corresponden al mismo corte: 53,2% mujeres, 46,8% varones; 2,3 millones exclusivos y 5,8 millones compartidos.
+
+Geografía: BCRA, informe PNFC de diciembre de 2023, cuadro 5, datos de junio de 2023. Deudores personas humanas sobre población de 15 años o más. Se conservan los porcentajes enteros publicados y las cantidades redondeadas en miles, sin reconstruir decimales. El corte tiene fecha propia y no responde al filtro mensual. Los datos transcritos y sus fuentes se conservan en `data/perfiles.json`.
